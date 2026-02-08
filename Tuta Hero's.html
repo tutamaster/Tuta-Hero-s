@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tuta Hero's - Plataforma</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    canvas {
+      background: #1c1c1c;
+      display: block;
+      margin: 20px auto;
+      border: 2px solid #555;
+    }
+
+    #menu button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Mini Hero Siege - Plataforma</h1>
+
+<div id="menu">
+  <h2>Elige tu clase</h2>
+  <button onclick="selectClass('guerrero')">⚔️ Guerrero</button>
+  <button onclick="selectClass('arquero')">🏹 Arquero</button>
+  <button onclick="selectClass('mago')">🔮 Mago</button>
+</div>
+
+<canvas id="game" width="900" height="500" style="display:none"></canvas>
+
+<p id="info"></p>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const menu = document.getElementById("menu");
+const info = document.getElementById("info");
+
+let gameStarted = false;
+
+// Clases
+// Experiencia y niveles
+let level = 1;
+let exp = 0;
+let nextLevel = 100;
+
+const classes = {
+  guerrero: {
+    hp: 150,
+    speed: 3,
+    damage: 20,
+    color: "#00ff88"
+  },
+  arquero: {
+    hp: 100,
+    speed: 4.5,
+    damage: 15,
+    color: "#ffaa00"
+  },
+  mago: {
+    hp: 80,
+    speed: 4,
+    damage: 30,
+    color: "#8888ff"
+  }
+};
+
+let player;
+let frameCounter = 0;
+
+function selectClass(type) {
+
+  const data = classes[type];
+
+  player = {
+    x: 100,
+    y: 350,
+    w: 30,
+    h: 40,
+
+    dx: 0,
+    dy: 0,
+
+    hp: data.hp,
+    maxHp: data.hp,
+    speed: data.speed,
+    damage: data.damage,
+    color: data.color,
+
+    onGround: false,
+
+    skillCooldown: 0,
+    type,
+
+    animFrame: 0,
+    facing: 1
+  };
+(type) {
+
+  const data = classes[type];
+
+  player = {
+    x: 100,
+    y: 350,
+    w: 30,
+    h: 40,
+
+    dx: 0,
+    dy: 0,
+
+    hp: data.hp,
+    maxHp: data.hp,
+    speed: data.speed,
+    damage: data.damage,
+    color: data.color,
+
+    onGround: false,
+
+    skillCooldown: 0,
+    type
+  };
+
+  menu.style.display = "none";
+  canvas.style.display = "block";
+
+  gameStarted = true;
+
+  loop();
+}
+
+// Controles
+const keys = {};
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+
+  // Abrir/Cerrar inventario
+  if (e.key.toLowerCase() === 'i') {
+    showInventory = !showInventory;
+  }
+
+  // Abrir/Cerrar tienda
+  if (e.key.toLowerCase() === 't') {
+    showShop = !showShop;
+  }
+});, e => {
+  keys[e.key] = true;
+
+  // Abrir/Cerrar inventario con I
+  if (e.key.toLowerCase() === 'i') {
+    showInventory = !showInventory;
+  }
+});, e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// Balas
+const bullets = [];
+
+function shoot(power = 1) {
+  bullets.push({
+    x: player.x + player.w,
+    y: player.y + player.h / 2,
+    r: 5 + power,
+    dx: 7 + power,
+    damage: player.damage * power
+  });
+}
+
+  // Items
+  items.forEach((it, i) => {
+    ctx.fillStyle = "#00ffff";
+    ctx.fillRect(it.x, it.y, it.size, it.size);
+  });
+
+    // Jefes
+  bosses.forEach(b => {
+    ctx.fillStyle = "purple";
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+
+    // Barra de vida
+    ctx.fillStyle = "red";
+    ctx.fillRect(b.x, b.y - 10, b.w, 6);
+
+    ctx.fillStyle = "lime";
+    ctx.fillRect(b.x, b.y - 10, (b.hp / b.maxHp) * b.w, 6);
+  });
+
+  // Enemigos
+const enemies = [];
+const bosses = []; // Jefes
+let bossLevel = 5;
+
+// Inventario y oro
+const inventory = [];
+const maxInventory = 6;
+let showInventory = false;
+let gold = 0;
+let showShop = false;
+const inventory = [];
+const maxInventory = 6;
+let showInventory = false; // Aparece cada 5 niveles
+const items = []; // Objetos en el suelo
+
+function function spawnBoss() {
+  bosses.push({
+    x: 700,
+    y: 100,
+    w: 80,
+    h: 100,
+    hp: 500 + level * 100,
+    maxHp: 500 + level * 100,
+    speed: 1,
+    damage: 2,
+    gold: 200
+  });
+}
+
+function spawnBoss() {
+  bosses.push({
+    x: 700,
+    y: 100,
+    w: 80,
+    h: 100,
+    hp: 500 + level * 100,
+    maxHp: 500 + level * 100,
+    speed: 1,
+    damage: 2
+  });
+}
+
+function spawnEnemy() {
+
+  const plat = platforms[Math.floor(Math.random() * platforms.length)];
+
+  enemies.push({
+    x: plat.x + plat.w - 40,
+    y: plat.y - 40,
+    w: 30,
+    h: 40,
+    hp: 50,
+    speed: 1.5,
+    dropChance: 0.4,
+    gold: 10 + Math.floor(Math.random() * 10)
+  });
+}
+
+function spawnEnemy() {
+
+  const plat = platforms[Math.floor(Math.random() * platforms.length)];
+
+  enemies.push({
+    x: plat.x + plat.w - 40,
+    y: plat.y - 40,
+    w: 30,
+    h: 40,
+    hp: 50,
+    speed: 1.5,
+    dropChance: 0.4
+  });
+}
+
+function spawnEnemy() {
+
+  enemies.push({
+    x: 850,
+    y: 360,
+    w: 30,
+    h: 40,
+    hp: 50,
+    speed: 1.5,
+    dropChance: 0.4
+  });
+}
+
+// Generar item
+function dropItem(x, y) {
+  const types = ["sword", "bow", "staff", "potion"];
+  const type = types[Math.floor(Math.random() * types.length)];
+
+  let item = {
+    x,
+    y,
+    size: 15,
+    type
+  };
+
+  items.push(item);
+}
+
+function spawnEnemy() {
+
+  enemies.push({
+    x: 850,
+    y: 360,
+    w: 30,
+    h: 40,
+    hp: 50,
+    speed: 1.5
+  });
+}
+
+setInterval(() => {
+  if (gameStarted) spawnEnemy();
+}, 2000);
+
+// Plataformas
+const platforms = [
+  { x: 0, y: 420, w: 900, h: 20 }, // suelo
+  { x: 200, y: 330, w: 150, h: 15 },
+  { x: 420, y: 260, w: 150, h: 15 },
+  { x: 650, y: 200, w: 120, h: 15 }
+];
+
+// Física
+const gravity = 0.5;
+// Ya no usamos floor fijo
+
+
+// Update
+function update() {
+
+  frameCounter++;
+function update() {
+
+    // Movimiento
+  if (keys['a']) {
+    player.dx = -player.speed;
+    player.facing = -1;
+  }
+  else if (keys['d']) {
+    player.dx = player.speed;
+    player.facing = 1;
+  }
+  else player.dx = 0;
+
+  // Animación caminar
+  if (player.dx !== 0 && player.onGround) {
+    if (frameCounter % 10 === 0) {
+      player.animFrame = (player.animFrame + 1) % 2;
+    }
+  } else {
+    player.animFrame = 0;
+  }
+  if (keys['a']) player.dx = -player.speed;
+  else if (keys['d']) player.dx = player.speed;
+  else player.dx = 0;
+
+  // Salto
+  if (keys['w'] && player.onGround) {
+    player.dy = -12;
+    player.onGround = false;
+  }
+
+  // Disparo normal
+  if (keys['j']) {
+    if (!player.shootLock) {
+      shoot(1);
+      player.shootLock = true;
+    }
+  } else {
+    player.shootLock = false;
+  }
+
+  // Habilidad (ESPACIO)
+  if (keys[' '] && player.skillCooldown <= 0) {
+    useSkill();
+    player.skillCooldown = 200;
+  }
+
+  if (player.skillCooldown > 0) player.skillCooldown--;
+
+  // Gravedad
+  player.dy += gravity;
+
+    // Posición
+  player.x += player.dx;
+  player.y += player.dy;
+
+  player.onGround = false;
+
+  // Colisión con plataformas
+  platforms.forEach(p => {
+    if (
+      player.x < p.x + p.w &&
+      player.x + player.w > p.x &&
+      player.y + player.h <= p.y + 10 &&
+      player.y + player.h + player.dy >= p.y
+    ) {
+      player.y = p.y - player.h;
+      player.dy = 0;
+      player.onGround = true;
+    }
+  });
+  player.x += player.dx;
+  player.y += player.dy;
+
+    // Plataformas
+  ctx.fillStyle = "#444";
+  platforms.forEach(p => {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+  });
+
+  
+  }
+
+  // Balas
+  bullets.forEach(b => b.x += b.dx);
+
+    // Jefes
+  bosses.forEach(b => {
+    if (player.x < b.x) b.x -= b.speed;
+    if (player.x > b.x) b.x += b.speed;
+  });
+
+  // Enemigos
+  enemies.forEach(e => {
+    e.x -= e.speed;
+  });
+
+    // Colisiones balas con jefes
+  bullets.forEach((b, bi) => {
+    bosses.forEach((bo, boi) => {
+      if (
+        b.x > bo.x &&
+        b.x < bo.x + bo.w &&
+        b.y > bo.y &&
+        b.y < bo.y + bo.h
+      ) {
+        bo.hp -= b.damage;
+        bullets.splice(bi, 1);
+
+        if (bo.hp <= 0) {
+          gold += bo.gold;
+          gainExp(200);
+          bosses.splice(boi, 1);
+          alert("¡JEFE DERROTADO!");
+        } {
+          gainExp(200);
+          bosses.splice(boi, 1);
+          alert("¡JEFE DERROTADO!");
+        }
+      }
+    });
+  });
+
+  // Colisiones
+  bullets.forEach((b, bi) => {
+    enemies.forEach((e, ei) => {
+      if (
+        b.x > e.x &&
+        b.x < e.x + e.w &&
+        b.y > e.y &&
+        b.y < e.y + e.h
+      ) {
+        e.hp -= b.damage;
+        bullets.splice(bi, 1);
+
+        if (e.hp <= 0) {
+          gold += e.gold;
+
+          if (Math.random() < e.dropChance) {
+            dropItem(e.x, e.y);
+          }
+
+          enemies.splice(ei, 1);
+        } {
+          if (Math.random() < e.dropChance) {
+            dropItem(e.x, e.y);
+          }
+          enemies.splice(ei, 1);
+        }(ei, 1);
+      }
+    });
+  });
+
+      // Recoger items
+  items.forEach((it, i) => {
+    if (
+      player.x < it.x + it.size &&
+      player.x + player.w > it.x &&
+      player.y < it.y + it.size &&
+      player.y + player.h > it.y
+    ) {
+      if (inventory.length < maxInventory) {
+        inventory.push(it);
+        items.splice(i, 1);
+      }
+    }
+  });
+
+  // Usar item del inventario (teclas 1-6)
+  for (let n = 1; n <= 6; n++) {
+    if (keys[n] && inventory[n - 1]) {
+      useItem(inventory[n - 1], n - 1, true);
+    }
+  }
+  items.forEach((it, i) => {
+    if (
+      player.x < it.x + it.size &&
+      player.x + player.w > it.x &&
+      player.y < it.y + it.size &&
+      player.y + player.h > it.y
+    ) {
+      useItem(it, i);
+    }
+  });
+
+    // Daño del jefe
+  bosses.forEach((b, bi) => {
+    if (
+      player.x < b.x + b.w &&
+      player.x + player.w > b.x &&
+      player.y < b.y + b.h &&
+      player.y + player.h > b.y
+    ) {
+      player.hp -= b.damage;
+    }
+  });
+
+  // Daño al jugador
+  enemies.forEach(e => {
+    if (
+      player.x < e.x + e.w &&
+      player.x + player.w > e.x &&
+      player.y < e.y + e.h &&
+      player.y + player.h > e.y
+    ) {
+      player.hp -= 0.3;
+    }
+  });
+
+    // Experiencia por matar
+  enemies.forEach((e, ei) => {
+    if (e.hp <= 0) {
+      gainExp(20);
+      enemies.splice(ei, 1);
+    }
+  });
+
+  // Game Over
+  if (player.hp <= 0) {
+    alert("Game Over");
+    location.reload();
+  }
+}
+
+// Sistema de EXP
+function gainExp(amount) {
+  exp += amount;
+
+  if (exp >= nextLevel) {
+    exp -= nextLevel;
+    levelUp();
+  }
+}
+
+function levelUp() {
+  level++;
+  nextLevel = Math.floor(nextLevel * 1.4);
+
+  player.maxHp += 20;
+  player.hp = player.maxHp;
+  player.damage += 5;
+  player.speed += 0.2;
+
+  // Boss cada 5 niveles
+  if (level % bossLevel === 0) {
+    spawnBoss();
+    alert("¡UN JEFE HA APARECIDO!");
+  }
+
+  alert("¡Subiste a nivel " + level + "!");
+}
+() {
+  level++;
+  nextLevel = Math.floor(nextLevel * 1.4);
+
+  player.maxHp += 20;
+  player.hp = player.maxHp;
+  player.damage += 5;
+  player.speed += 0.2;
+
+  alert("¡Subiste a nivel " + level + "!");
+}
+
+// Habilidades
+function useSkill() {
+
+  // Guerrero: golpe fuerte
+  if (player.type === "guerrero") {
+    shoot(3);
+  }
+
+  // Arquero: triple flecha
+  if (player.type === "arquero") {
+    shoot(1);
+    setTimeout(() => shoot(1), 100);
+    setTimeout(() => shoot(1), 200);
+  }
+
+  // Mago: bola grande
+  if (player.type === "mago") {
+    shoot(5);
+  }
+}
+
+// Usar item
+function useItem(item, index, fromInventory = false) {
+
+  // Espada
+  if (item.type === "sword") {
+    player.damage += 5;
+  }
+
+  // Arco
+  if (item.type === "bow") {
+    player.speed += 0.3;
+  }
+
+  // Bastón
+  if (item.type === "staff") {
+    player.damage += 10;
+  }
+
+  // Poción
+  if (item.type === "potion") {
+    player.hp = Math.min(player.maxHp, player.hp + 40);
+  }
+
+  if (fromInventory) {
+    inventory.splice(index, 1);
+  } else {
+    items.splice(index, 1);
+  }
+}(item, index) {
+
+  // Espada
+  if (item.type === "sword") {
+    player.damage += 5;
+  }
+
+  // Arco
+  if (item.type === "bow") {
+    player.speed += 0.3;
+  }
+
+  // Bastón
+  if (item.type === "staff") {
+    player.damage += 10;
+  }
+
+  // Poción
+  if (item.type === "potion") {
+    player.hp = Math.min(player.maxHp, player.hp + 40);
+  }
+
+  items.splice(index, 1);
+}
+
+// Dibujar
+function draw() {
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Piso
+  ctx.fillStyle = "#333";
+  ctx.fillRect(0, floor, canvas.width, 5);
+
+    // Jugador (Animado)
+
+  // Cuerpo
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Piernas animadas
+  ctx.fillStyle = "black";
+
+  if (player.animFrame === 0) {
+    ctx.fillRect(player.x + 5, player.y + player.h - 8, 6, 8);
+    ctx.fillRect(player.x + 18, player.y + player.h - 8, 6, 8);
+  } else {
+    ctx.fillRect(player.x + 8, player.y + player.h - 8, 6, 8);
+    ctx.fillRect(player.x + 15, player.y + player.h - 8, 6, 8);
+  }
+
+  // Cara
+  ctx.fillStyle = "white";
+  if (player.facing === 1) {
+    ctx.fillRect(player.x + 18, player.y + 10, 4, 4);
+  } else {
+    ctx.fillRect(player.x + 8, player.y + 10, 4, 4);
+  }
+
+  // Jugador
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Balas
+  ctx.fillStyle = "yellow";
+  bullets.forEach(b => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Enemigos
+  ctx.fillStyle = "red";
+  enemies.forEach(e => {
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+  });
+
+        // UI
+  ctx.fillStyle = "white";
+  ctx.fillText(`Nivel: ${level}`, 20, 20);
+  ctx.fillText(`EXP: ${exp}/${nextLevel}`, 20, 40);
+  ctx.fillText(`HP: ${Math.floor(player.hp)}/${player.maxHp}`, 20, 60);
+  ctx.fillText(`Oro: ${gold}G`, 20, 80);
+  ctx.fillText(`Inventario: I`, 20, 100);
+  ctx.fillText(`Tienda: T`, 20, 120);
+
+  // Tienda
+  if (showShop) {
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillRect(200, 80, 500, 340);
+
+    ctx.strokeStyle = "gold";
+    ctx.strokeRect(200, 80, 500, 340);
+
+    ctx.fillStyle = "gold";
+    ctx.fillText("TIENDA", 420, 110);
+
+    ctx.fillStyle = "white";
+    ctx.fillText("1) Espada  +5 DMG   - 50G", 260, 160);
+    ctx.fillText("2) Arco    +0.3 SPD - 40G", 260, 200);
+    ctx.fillText("3) Bastón  +10 DMG  - 80G", 260, 240);
+    ctx.fillText("4) Poción  +40 HP   - 30G", 260, 280);
+
+    ctx.fillText("Presiona 1-4 para comprar", 330, 330);
+    ctx.fillText("T = Cerrar", 400, 360);
+  }
+
+  // Inventario visual
+  ctx.fillStyle = "white";
+  ctx.fillText(`Nivel: ${level}`, 20, 20);
+  ctx.fillText(`EXP: ${exp}/${nextLevel}`, 20, 40);
+  ctx.fillText(`HP: ${Math.floor(player.hp)}/${player.maxHp}`, 20, 60);
+  ctx.fillText(`Habilidad: ${player.skillCooldown}`, 20, 80);
+  ctx.fillText(`Inventario: I`, 20, 100);
+
+  // Inventario visual
+  if (showInventory) {
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
+    ctx.fillRect(200, 100, 500, 300);
+
+    ctx.strokeStyle = "white";
+    ctx.strokeRect(200, 100, 500, 300);
+
+    ctx.fillStyle = "white";
+    ctx.fillText("INVENTARIO", 420, 130);
+
+    inventory.forEach((it, i) => {
+      const x = 250 + i * 70;
+      const y = 180;
+
+      ctx.strokeRect(x, y, 50, 50);
+      ctx.fillText(it.type, x + 5, y + 30);
+      ctx.fillText(i + 1, x + 20, y + 65);
+    });
+
+    if (inventory.length === 0) {
+      ctx.fillText("Vacío", 430, 250);
+    }
+  }
+  ctx.fillStyle = "white";
+  ctx.fillText(`Nivel: ${level}`, 20, 20);
+  ctx.fillText(`EXP: ${exp}/${nextLevel}`, 20, 40);
+  ctx.fillText(`HP: ${Math.floor(player.hp)}/${player.maxHp}`, 20, 60);
+  ctx.fillText(`Habilidad: ${player.skillCooldown}`, 20, 80);
+  ctx.fillStyle = "white";
+  ctx.fillText(`HP: ${Math.floor(player.hp)}/${player.maxHp}`, 20, 20);
+  ctx.fillText(`Habilidad: ${player.skillCooldown}`, 20, 40);
+}
+
+  // Comprar en tienda
+  if (showShop) {
+    if (keys['1'] && gold >= 50) {
+      gold -= 50;
+      inventory.push({ type: 'sword' });
+    }
+    if (keys['2'] && gold >= 40) {
+      gold -= 40;
+      inventory.push({ type: 'bow' });
+    }
+    if (keys['3'] && gold >= 80) {
+      gold -= 80;
+      inventory.push({ type: 'staff' });
+    }
+    if (keys['4'] && gold >= 30) {
+      gold -= 30;
+      inventory.push({ type: 'potion' });
+    }
+  }
+}
+
+// Loop
+function loop() {
+
+  if (!gameStarted) return;
+
+  update();
+  draw();
+
+  requestAnimationFrame(loop);
+}
+</script>
+
+<p>
+Controles:<br>
+A/D = Mover | W = Saltar | J = Disparar | ESPACIO = Habilidad
+</p>
+
+</body>
+</html>
